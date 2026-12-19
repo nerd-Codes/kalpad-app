@@ -2,13 +2,12 @@
 "use client";
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { format, isToday, parseISO } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import {
   IconAlarm,
   IconArrowRight,
   IconCheck,
   IconEye,
-  IconLock,
   IconPencilPlus,
 } from '@tabler/icons-react';
 import { SubTopicMathText } from '@/components/common/SubTopicMathText';
@@ -38,7 +37,6 @@ function findExistingNote(topic, subTopicText, index) {
 
 function TopicCard({
   task,
-  userTier = 'free',
   generatingFor,
   activeNoteTasks = [],
   onOpenPlan,
@@ -48,8 +46,6 @@ function TopicCard({
 }) {
   const { planId, planName, topic } = task;
   const subTopics = topic.sub_topics || [];
-  const topicDate = topic.date ? parseISO(topic.date) : null;
-  const isLockedForNewNote = userTier === 'free' && topicDate && !isToday(topicDate);
 
   return (
     <article className={classes.topicCardSurface}>
@@ -154,7 +150,6 @@ function TopicCard({
                 activeNoteTasks.some(
                   (t) => t.id === `${topic.id}-${subTopic.text}` && t.status === 'generating'
                 );
-              const lockedNote = !existingNote && isLockedForNewNote;
 
               return (
                 <div key={`${itemIndex}-${subTopic.text}`} className={classes.checklistRow}>
@@ -243,7 +238,7 @@ function TopicCard({
                     <button
                       type="button"
                       onClick={() =>
-                        onOpenOrForgeNote(task, subTopic, existingNote, false)
+                        onOpenOrForgeNote(task, subTopic, existingNote)
                       }
                       aria-label={`View note for ${subTopic.text}`}
                       title="View note"
@@ -264,35 +259,12 @@ function TopicCard({
                     >
                       <IconEye size={18} stroke={1.9} />
                     </button>
-                  ) : lockedNote ? (
-                    <button
-                      type="button"
-                      onClick={() => window.dispatchEvent(new CustomEvent('open-upgrade-modal'))}
-                      aria-label={`Unlock note creation for ${subTopic.text}`}
-                      title="Unlock notes"
-                      className="kp-tactile"
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '999px',
-                        border: '1px solid var(--kp-border)',
-                        backgroundColor: 'var(--kp-raised)',
-                        color: 'var(--kp-secondary)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <IconLock size={17} stroke={1.8} />
-                    </button>
                   ) : (
                     <button
                       type="button"
                       disabled={isGenerating}
                       onClick={() =>
-                        onOpenOrForgeNote(task, subTopic, null, false)
+                        onOpenOrForgeNote(task, subTopic, null)
                       }
                       aria-label={`Create note for ${subTopic.text}`}
                       title="Create note"
@@ -340,7 +312,6 @@ function TopicCard({
 export function TodayAgenda({
   selectedDate,
   tasks = [],
-  userTier = 'free',
   generatingFor = null,
   activeNoteTasks = [],
   onOpenPlan,
@@ -468,7 +439,6 @@ export function TodayAgenda({
                 <TopicCard
                   key={task.topic.id}
                   task={task}
-                  userTier={userTier}
                   generatingFor={generatingFor}
                   activeNoteTasks={activeNoteTasks}
                   onOpenPlan={onOpenPlan}

@@ -75,7 +75,6 @@ export default function DashboardPage() {
   const { startNoteGeneration, activeNoteTasks } = useGeneration();
 
   const [session, setSession] = useState(null);
-  const [userTier, setUserTier] = useState('free');
   const [loading, setLoading] = useState(true);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [plans, setPlans] = useState([]);
@@ -101,25 +100,16 @@ export default function DashboardPage() {
         return;
       }
 
-      const [plansRes, tierRes] = await Promise.all([
-        supabase
-          .from('study_plans')
-          .select(
-            `id, exam_name, exam_date, created_at, plan_topics ( id, day, date, topic_name, day_summary, sub_topics, new_notes: generated_notes ( * ) )`
-          )
-          .eq('is_active', true)
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('user_subscriptions')
-          .select('tier')
-          .eq('user_id', activeSession.user.id)
-          .eq('status', 'active')
-          .maybeSingle(),
-      ]);
+      const plansRes = await supabase
+        .from('study_plans')
+        .select(
+          `id, exam_name, exam_date, created_at, plan_topics ( id, day, date, topic_name, day_summary, sub_topics, new_notes: generated_notes ( * ) )`
+        )
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
 
       if (plansRes.error) throw plansRes.error;
       setPlans(plansRes.data || []);
-      if (tierRes.data?.tier) setUserTier(tierRes.data.tier);
     } catch (err) {
       setError(err?.message || 'Unable to load your study plans.');
     } finally {
@@ -301,7 +291,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleOpenOrForgeNote = async (task, subTopic, existingNote, lockedNote) => {
+  const handleOpenOrForgeNote = async (task, subTopic, existingNote) => {
     if (existingNote) {
       setNoteToView({
         ...existingNote,
@@ -309,11 +299,6 @@ export default function DashboardPage() {
         day_topic: task.topic,
         exam_name: task.planName,
       });
-      return;
-    }
-
-    if (lockedNote) {
-      window.dispatchEvent(new CustomEvent('open-upgrade-modal'));
       return;
     }
 
@@ -531,7 +516,6 @@ export default function DashboardPage() {
                   <TodayAgenda
                     selectedDate={selectedDate}
                     tasks={tasksToDisplay}
-                    userTier={userTier}
                     generatingFor={generatingFor}
                     activeNoteTasks={activeNoteTasks}
                     onOpenPlan={handleOpenPlan}

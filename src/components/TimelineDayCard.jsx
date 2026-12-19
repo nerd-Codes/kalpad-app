@@ -10,14 +10,12 @@ import {
   IconChevronDown,
   IconEye,
   IconListCheck,
-  IconLock,
   IconPencilPlus,
   IconPlayerPlay,
   IconX,
 } from '@tabler/icons-react';
-import { differenceInCalendarDays, isToday, parseISO } from 'date-fns';
+import { differenceInCalendarDays } from 'date-fns';
 import { notifications } from '@mantine/notifications';
-import supabase from '@/lib/supabaseClient';
 import { useLoading } from '@/context/LoadingContext';
 import { useGeneration } from '@/context/GenerationContext';
 import { useGuest } from '@/context/GuestContext';
@@ -56,29 +54,6 @@ export function TimelineDayCard({
   const { setIsLoading } = useLoading();
   const { startNoteGeneration } = useGeneration();
   const { guestArtifact, updateGuestNote } = useGuest();
-
-  const [userTier, setUserTier] = useState('free');
-
-  useEffect(() => {
-    const checkTier = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) return;
-      const { data } = await supabase
-        .from('user_subscriptions')
-        .select('tier')
-        .eq('user_id', session.user.id)
-        .eq('status', 'active')
-        .maybeSingle();
-      if (data) setUserTier(data.tier);
-    };
-    checkTier();
-  }, []);
-
-  const isNoteGenerationLocked = isGuestMode
-    ? (guestArtifact?.generatedNotes?.length || 0) >= 1
-    : userTier === 'free' && !isToday(parseISO(dayTopic.date));
 
   const [generatingNotesFor, setGeneratingNotesFor] = useState(null);
   const [detailsOpened, setDetailsOpened] = useState(!isInitiallyCollapsed);
@@ -469,13 +444,7 @@ export function TimelineDayCard({
             {!isReadOnly && !isGuestMode && totalCount > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  if (isNoteGenerationLocked) {
-                    window.dispatchEvent(new CustomEvent('open-upgrade-modal'));
-                  } else {
-                    setBulkNoteModalOpened(true);
-                  }
-                }}
+                onClick={() => setBulkNoteModalOpened(true)}
                 disabled={isBulkGenerating}
                 className="kp-tactile"
                 style={{
@@ -483,10 +452,8 @@ export function TimelineDayCard({
                   padding: '0 10px',
                   borderRadius: '10px',
                   border: '1px solid var(--kp-border)',
-                  backgroundColor: isNoteGenerationLocked
-                    ? 'var(--kp-butter)'
-                    : 'var(--kp-raised)',
-                  color: isNoteGenerationLocked ? 'var(--kp-primary)' : 'var(--kp-ink)',
+                  backgroundColor: 'var(--kp-raised)',
+                  color: 'var(--kp-ink)',
                   fontSize: '11px',
                   fontWeight: 700,
                   display: 'inline-flex',
@@ -495,14 +462,8 @@ export function TimelineDayCard({
                   cursor: 'pointer',
                 }}
               >
-                {isNoteGenerationLocked ? <IconLock size={13} /> : <IconListCheck size={14} />}
-                <span>
-                  {isBulkGenerating
-                    ? 'Creating...'
-                    : isNoteGenerationLocked
-                      ? 'Unlock bulk'
-                      : 'Bulk notes'}
-                </span>
+                <IconListCheck size={14} />
+                <span>{isBulkGenerating ? 'Creating...' : 'Bulk notes'}</span>
               </button>
             )}
 
@@ -772,27 +733,6 @@ export function TimelineDayCard({
                           }}
                         >
                           <IconEye size={18} stroke={1.9} />
-                        </button>
-                      ) : isNoteGenerationLocked ? (
-                        <button
-                          type="button"
-                          onClick={() => window.dispatchEvent(new CustomEvent('open-upgrade-modal'))}
-                          aria-label={`Unlock note creation for ${subTopic.text}`}
-                          title="Unlock notes"
-                          style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '999px',
-                            border: '1px solid var(--kp-border)',
-                            backgroundColor: 'var(--kp-raised)',
-                            color: 'var(--kp-secondary)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <IconLock size={17} stroke={1.8} />
                         </button>
                       ) : (
                         <button

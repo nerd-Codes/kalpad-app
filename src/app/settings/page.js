@@ -544,7 +544,7 @@ export default function SettingsPage() {
                     <span>Upgrade account</span>
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--kp-secondary)', marginTop: '2px' }}>
-                    Unlock bulk note creation and future day generation.
+                    Explore study pass features and full study desk extras.
                   </div>
                 </div>
                 <IconChevronRight size={16} color="var(--kp-muted)" style={{ flexShrink: 0 }} />

@@ -10,8 +10,8 @@
  * 2. Dashboard Today's Mission Note Button Parity:
  *    - TodayAgenda renders 40px circular buttons matching TimelineDayCard (plan/[id]/page)
  *    - Displays IconEye with var(--kp-apricot) when note exists
- *    - Displays IconLock when note generation is locked
  *    - Displays IconPencilPlus with var(--kp-raised) and kp-spin spinner when generating
+ *    - Zero KalPad subscription locks or paywall gates on notes viewing or creation
  *    - dashboard/page.js invokes startNoteGeneration from GenerationContext for unified dock & task tracking
  */
 
@@ -87,9 +87,9 @@ test("Dashboard Today's Mission Subtopic Notes Button Parity Contract", () => {
   const dashboardPage = readFile('src/app/dashboard/page.js');
   const timelineDayCard = readFile('src/components/TimelineDayCard.jsx');
 
-  // 1. Icon parity: TodayAgenda imports IconEye, IconLock, IconPencilPlus
+  // 1. Icon parity: TodayAgenda imports IconEye and IconPencilPlus (no IconLock restriction)
   assert.ok(todayAgenda.includes('IconEye'), 'TodayAgenda must import IconEye');
-  assert.ok(todayAgenda.includes('IconLock'), 'TodayAgenda must import IconLock');
+  assert.ok(!todayAgenda.includes('IconLock'), 'TodayAgenda must NOT import or render IconLock on notes');
   assert.ok(todayAgenda.includes('IconPencilPlus'), 'TodayAgenda must import IconPencilPlus');
   assert.ok(!todayAgenda.includes('IconListDetails'), 'TodayAgenda must replace generic IconListDetails');
 
@@ -213,4 +213,34 @@ test('FullscreenNoteViewer and HighlightableMarkdown Client Stability Contract',
     dashboardPage.includes('{noteToView && ('),
     'dashboard/page.js must guard FullscreenNoteViewer with noteToView'
   );
+});
+
+test('Notes Viewing and Creation Have Zero KalPad Paid Subscription Restrictions', () => {
+  const todayAgenda = readFile('src/components/dashboard/TodayAgenda.jsx');
+  const dashboardPage = readFile('src/app/dashboard/page.js');
+  const timelineDayCard = readFile('src/components/TimelineDayCard.jsx');
+  const upgradeModal = readFile('src/components/payment/UpgradeModal.jsx');
+  const settingsPage = readFile('src/app/settings/page.js');
+
+  // 1. TodayAgenda has no paid subscription lock
+  assert.ok(!todayAgenda.includes('IconLock'), 'TodayAgenda must not show lock icon');
+  assert.ok(!todayAgenda.includes('isLockedForNewNote'), 'TodayAgenda must not lock non-today notes');
+  assert.ok(!todayAgenda.includes('lockedNote'), 'TodayAgenda must not gate note actions behind lockedNote');
+  assert.ok(!todayAgenda.includes('open-upgrade-modal'), 'TodayAgenda must not dispatch open-upgrade-modal');
+
+  // 2. Dashboard does not query subscription tier to lock notes
+  assert.ok(!dashboardPage.includes('user_subscriptions'), 'dashboard/page.js must not query user_subscriptions for note gating');
+  assert.ok(!dashboardPage.includes('open-upgrade-modal'), 'dashboard/page.js must not open upgrade modal from notes');
+
+  // 3. TimelineDayCard allows single & bulk note creation/viewing across all days without subscription lock
+  assert.ok(!timelineDayCard.includes('IconLock'), 'TimelineDayCard must not render IconLock');
+  assert.ok(!timelineDayCard.includes('user_subscriptions'), 'TimelineDayCard must not query user_subscriptions');
+  assert.ok(!timelineDayCard.includes('isNoteGenerationLocked'), 'TimelineDayCard must not gate notes with isNoteGenerationLocked');
+  assert.ok(!timelineDayCard.includes('open-upgrade-modal'), 'TimelineDayCard must not dispatch open-upgrade-modal');
+  assert.ok(!timelineDayCard.includes('Unlock bulk'), 'TimelineDayCard must not label bulk notes as Unlock bulk');
+  assert.ok(timelineDayCard.includes('Bulk notes'), 'TimelineDayCard must allow Bulk notes directly');
+
+  // 4. Stale note restriction marketing copy is updated
+  assert.ok(!upgradeModal.includes('Today notes only'), 'UpgradeModal must not advertise Today notes only restriction');
+  assert.ok(!settingsPage.includes('Unlock bulk note creation and future day generation'), 'Settings must not claim bulk/future notes are locked');
 });

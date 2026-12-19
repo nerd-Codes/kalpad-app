@@ -27,7 +27,7 @@ const TIERS = [
     surface: 'var(--kp-butter)',
     features: [
       'Unlimited active study plans',
-      'Unlimited study note generation',
+      'Full multi-plan workspace access',
       '15 days full desk access',
     ],
   },
@@ -133,7 +133,7 @@ export function UpgradeModal({ opened, onClose }) {
                 <p className={classes.eyebrow}>Study Pass</p>
                 <h2 className={classes.title}>Unlock your full study desk</h2>
                 <p className={classes.subtitle}>
-                  Remove plan, note, and AI tutor caps across your active exam timeline.
+                  Unlock extended workspace and AI tutor features across your active exam timeline.
                 </p>
               </div>
               <button
@@ -176,7 +176,7 @@ export function UpgradeModal({ opened, onClose }) {
               </div>
               <div className={classes.limitChips}>
                 <span className={classes.limitChip}>1 active plan</span>
-                <span className={classes.limitChip}>Today notes only</span>
+                <span className={classes.limitChip}>All study notes included</span>
                 <span className={classes.limitChip}>Capped quizzes</span>
               </div>
             </div>
